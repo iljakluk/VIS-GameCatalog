@@ -3,6 +3,8 @@ package cz.vis.dao;
 import cz.vis.dao.mapper.GenreSQLMapper;
 import cz.vis.dao.model.GenreDataModel;
 
+import cz.vis.identitymap.IdentityMap;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -14,9 +16,11 @@ import java.util.List;
 public class GenreSQLDao implements IGenreDao {
 
     private final Connection connection;
+    private final IdentityMap identityMap;
 
-    public GenreSQLDao(Connection connection) {
+    public GenreSQLDao(Connection connection, IdentityMap identityMap) {
         this.connection = connection;
+        this.identityMap = identityMap;
     }
 
     @Override
@@ -29,7 +33,7 @@ public class GenreSQLDao implements IGenreDao {
              ResultSet resultSet = statement.executeQuery(sql)) {
 
             while (resultSet.next()) {
-                items.add(GenreSQLMapper.map(resultSet));
+                items.add(mapGenre(resultSet));
             }
 
         } catch (SQLException e) {
@@ -42,6 +46,11 @@ public class GenreSQLDao implements IGenreDao {
     @Override
     public GenreDataModel getGenreById(int id) {
 
+        GenreDataModel cached = identityMap.get(GenreDataModel.class, id);
+        if (cached != null) {
+            return cached;
+        }
+
         String sql = "SELECT * FROM genre WHERE id = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -50,7 +59,7 @@ public class GenreSQLDao implements IGenreDao {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    return GenreSQLMapper.map(resultSet);
+                    return mapGenre(resultSet);
                 }
                 return null;
             }
@@ -58,5 +67,17 @@ public class GenreSQLDao implements IGenreDao {
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to load genre.", e);
         }
+    }
+    private GenreDataModel mapGenre(ResultSet resultSet) throws SQLException {
+
+        int id = resultSet.getInt("id");
+        GenreDataModel item = identityMap.get(GenreDataModel.class, id);
+
+        if (item == null) {
+            item = GenreSQLMapper.map(resultSet);
+            identityMap.put(GenreDataModel.class, id, item);
+        }
+
+        return item;
     }
 }

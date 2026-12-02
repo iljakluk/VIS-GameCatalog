@@ -4,6 +4,8 @@ import cz.vis.dao.mapper.ReviewSQLMapper;
 import cz.vis.dao.model.ReviewDataModel;
 import cz.vis.dao.model.UserDataModel;
 
+import cz.vis.identitymap.IdentityMap;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,11 +18,13 @@ import java.util.List;
 public class ReviewSQLDao implements IReviewDao {
 
     private final Connection connection;
+    private final IdentityMap identityMap;
     private final IUserDao userDao;
 
-    public ReviewSQLDao(Connection connection) {
+    public ReviewSQLDao(Connection connection, IdentityMap identityMap) {
         this.connection = connection;
-        userDao = new UserSQLDao(connection);
+        this.identityMap = identityMap;
+        userDao = new UserSQLDao(connection, identityMap);
     }
 
     @Override
@@ -69,8 +73,14 @@ public class ReviewSQLDao implements IReviewDao {
     }
 
     private ReviewDataModel mapReview(ResultSet resultSet) throws SQLException {
-        UserDataModel user = userDao.getUserById(resultSet.getInt("user_id"));
-        return ReviewSQLMapper.map(resultSet, user);
+        int id = resultSet.getInt("id");
+        ReviewDataModel review = identityMap.get(ReviewDataModel.class, id);
+        if (review == null) {
+            UserDataModel user = userDao.getUserById(resultSet.getInt("user_id"));
+            review = ReviewSQLMapper.map(resultSet, user);
+            identityMap.put(ReviewDataModel.class, id, review);
+        }
+        return review;
     }
 
     @Override
@@ -92,6 +102,7 @@ public class ReviewSQLDao implements IReviewDao {
                 if (keys.next()) {
                     int id = keys.getInt(1);
                     review.setId(id);
+                    refreshReview(review);
                     return id;
                 }
             }
@@ -122,8 +133,39 @@ public class ReviewSQLDao implements IReviewDao {
                 throw new IllegalStateException("Review not found.");
             }
 
+            refreshReview(review);
+
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to update review.", e);
+        }
+    }
+
+    private void refreshReview(ReviewDataModel review) throws SQLException {
+
+        String sql = "SELECT * FROM review WHERE id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, review.getId());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new IllegalStateException("Review not found.");
+                }
+                UserDataModel user = userDao.getUserById(resultSet.getInt("user_id"));
+                ReviewDataModel loaded = ReviewSQLMapper.map(resultSet, user);
+                ReviewDataModel cached = identityMap.get(ReviewDataModel.class, review.getId());
+                if (cached == null) {
+                    cached = review;
+                    identityMap.put(ReviewDataModel.class, review.getId(), cached);
+                }
+                cached.setUser(loaded.getUser());
+                cached.setGameId(loaded.getGameId());
+                cached.setRating(loaded.getRating());
+                cached.setReviewText(loaded.getReviewText());
+                cached.setCreatedAt(loaded.getCreatedAt());
+                cached.setTitle(loaded.getTitle());
+                cached.setHoursPlayed(loaded.getHoursPlayed());
+                cached.setContainsSpoilers(loaded.isContainsSpoilers());
+                cached.setUpdatedAt(loaded.getUpdatedAt());
+            }
         }
     }
 
@@ -144,6 +186,7 @@ public class ReviewSQLDao implements IReviewDao {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             statement.executeUpdate();
+            identityMap.remove(ReviewDataModel.class, id);
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to delete review.", e);
         }

@@ -3,6 +3,8 @@ package cz.vis.dao;
 import cz.vis.dao.mapper.DeveloperSQLMapper;
 import cz.vis.dao.model.DeveloperDataModel;
 
+import cz.vis.identitymap.IdentityMap;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -14,9 +16,11 @@ import java.util.List;
 public class DeveloperSQLDao implements IDeveloperDao {
 
     private final Connection connection;
+    private final IdentityMap identityMap;
 
-    public DeveloperSQLDao(Connection connection) {
+    public DeveloperSQLDao(Connection connection, IdentityMap identityMap) {
         this.connection = connection;
+        this.identityMap = identityMap;
     }
 
     @Override
@@ -29,7 +33,7 @@ public class DeveloperSQLDao implements IDeveloperDao {
              ResultSet resultSet = statement.executeQuery(sql)) {
 
             while (resultSet.next()) {
-                items.add(DeveloperSQLMapper.map(resultSet));
+                items.add(mapDeveloper(resultSet));
             }
 
         } catch (SQLException e) {
@@ -42,6 +46,11 @@ public class DeveloperSQLDao implements IDeveloperDao {
     @Override
     public DeveloperDataModel getDeveloperById(int id) {
 
+        DeveloperDataModel cached = identityMap.get(DeveloperDataModel.class, id);
+        if (cached != null) {
+            return cached;
+        }
+
         String sql = "SELECT * FROM developer WHERE id = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -50,7 +59,7 @@ public class DeveloperSQLDao implements IDeveloperDao {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    return DeveloperSQLMapper.map(resultSet);
+                    return mapDeveloper(resultSet);
                 }
                 return null;
             }
@@ -58,5 +67,17 @@ public class DeveloperSQLDao implements IDeveloperDao {
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to load developer.", e);
         }
+    }
+    private DeveloperDataModel mapDeveloper(ResultSet resultSet) throws SQLException {
+
+        int id = resultSet.getInt("id");
+        DeveloperDataModel item = identityMap.get(DeveloperDataModel.class, id);
+
+        if (item == null) {
+            item = DeveloperSQLMapper.map(resultSet);
+            identityMap.put(DeveloperDataModel.class, id, item);
+        }
+
+        return item;
     }
 }

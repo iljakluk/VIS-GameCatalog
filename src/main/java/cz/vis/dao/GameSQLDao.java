@@ -8,6 +8,8 @@ import cz.vis.dao.model.GamePlatformDataModel;
 import cz.vis.dao.model.GenreDataModel;
 import cz.vis.dao.model.PublisherDataModel;
 
+import cz.vis.identitymap.IdentityMap;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -20,15 +22,17 @@ import java.util.List;
 public class GameSQLDao implements IGameDao {
 
     private final Connection connection;
+    private final IdentityMap identityMap;
     private final IDeveloperDao developerDao;
     private final IPublisherDao publisherDao;
     private final IGamePlatformDao gamePlatformDao;
 
-    public GameSQLDao(Connection connection) {
+    public GameSQLDao(Connection connection, IdentityMap identityMap) {
         this.connection = connection;
-        developerDao = new DeveloperSQLDao(connection);
-        publisherDao = new PublisherSQLDao(connection);
-        gamePlatformDao = new GamePlatformSQLDao(connection);
+        this.identityMap = identityMap;
+        developerDao = new DeveloperSQLDao(connection, identityMap);
+        publisherDao = new PublisherSQLDao(connection, identityMap);
+        gamePlatformDao = new GamePlatformSQLDao(connection, identityMap);
     }
 
     @Override
@@ -61,6 +65,20 @@ public class GameSQLDao implements IGameDao {
 
     @Override
     public GameDataModel getGameById(int id) {
+
+        GameDataModel game = identityMap.get(GameDataModel.class, id);
+        if (game != null) {
+            return game;
+        }
+
+        game = loadGameById(id);
+        if (game != null) {
+            identityMap.put(GameDataModel.class, id, game);
+        }
+        return game;
+    }
+
+    private GameDataModel loadGameById(int id) {
 
         String sql = "SELECT * FROM game WHERE id = ?";
 
@@ -105,7 +123,13 @@ public class GameSQLDao implements IGameDao {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    genres.add(GenreSQLMapper.map(resultSet));
+                    int id = resultSet.getInt("id");
+                    GenreDataModel genre = identityMap.get(GenreDataModel.class, id);
+                    if (genre == null) {
+                        genre = GenreSQLMapper.map(resultSet);
+                        identityMap.put(GenreDataModel.class, id, genre);
+                    }
+                    genres.add(genre);
                 }
             }
         }
@@ -136,8 +160,9 @@ public class GameSQLDao implements IGameDao {
                 id = keys.getInt(1);
             }
 
-            insertRelations(id, game);
+            insertRelations(id, game.getGenres(), game.getPlatforms());
             game.setId(id);
+            refreshGame(game);
             return id;
 
         } catch (SQLException e) {
@@ -166,12 +191,44 @@ public class GameSQLDao implements IGameDao {
                 throw new IllegalStateException("Game not found.");
             }
 
+            List<GamePlatformDataModel> platforms = new ArrayList<>(game.getPlatforms());
             deleteRelations(game.getId());
-            insertRelations(game.getId(), game);
+            insertRelations(game.getId(), game.getGenres(), platforms);
+            refreshGame(game);
 
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to update game.", e);
         }
+    }
+
+    private void refreshGame(GameDataModel game) {
+
+        GameDataModel loaded = loadGameById(game.getId());
+
+        if (loaded == null) {
+            throw new IllegalStateException("Game not found.");
+        }
+
+        GameDataModel cached = identityMap.get(GameDataModel.class, game.getId());
+
+        if (cached == null) {
+            cached = game;
+            identityMap.put(GameDataModel.class, game.getId(), cached);
+        }
+
+        cached.setTitle(loaded.getTitle());
+        cached.setDescription(loaded.getDescription());
+        cached.setReleaseDate(loaded.getReleaseDate());
+        cached.setDeveloper(loaded.getDeveloper());
+        cached.setPublisher(loaded.getPublisher());
+        cached.setAgeRating(loaded.getAgeRating());
+        cached.setGameMode(loaded.getGameMode());
+        cached.setCoverUrl(loaded.getCoverUrl());
+        cached.setWebsiteUrl(loaded.getWebsiteUrl());
+        cached.setCreatedAt(loaded.getCreatedAt());
+        cached.setUpdatedAt(loaded.getUpdatedAt());
+        cached.setGenres(loaded.getGenres());
+        cached.setPlatforms(loaded.getPlatforms());
     }
 
     private void setGameValues(PreparedStatement statement, GameDataModel game) throws SQLException {
@@ -187,7 +244,7 @@ public class GameSQLDao implements IGameDao {
         statement.setString(9, game.getWebsiteUrl());
     }
 
-    private void insertRelations(int gameId, GameDataModel game) throws SQLException {
+    private void insertRelations(int gameId, List<GenreDataModel> genres, List<GamePlatformDataModel> platforms) throws SQLException {
 
         String sql = "INSERT INTO game_genre (game_id, genre_id) VALUES (?, ?)";
 
@@ -195,13 +252,13 @@ public class GameSQLDao implements IGameDao {
 
             statement.setInt(1, gameId);
 
-            for (GenreDataModel genre : game.getGenres()) {
+            for (GenreDataModel genre : genres) {
                 statement.setInt(2, genre.getId());
                 statement.executeUpdate();
             }
         }
 
-        for (GamePlatformDataModel platform : game.getPlatforms()) {
+        for (GamePlatformDataModel platform : platforms) {
             gamePlatformDao.createGamePlatform(gameId, platform);
         }
     }
@@ -232,6 +289,7 @@ public class GameSQLDao implements IGameDao {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             statement.executeUpdate();
+            identityMap.remove(GameDataModel.class, id);
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to delete game.", e);
         }

@@ -3,6 +3,8 @@ package cz.vis.dao;
 import cz.vis.dao.mapper.PublisherSQLMapper;
 import cz.vis.dao.model.PublisherDataModel;
 
+import cz.vis.identitymap.IdentityMap;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -14,9 +16,11 @@ import java.util.List;
 public class PublisherSQLDao implements IPublisherDao {
 
     private final Connection connection;
+    private final IdentityMap identityMap;
 
-    public PublisherSQLDao(Connection connection) {
+    public PublisherSQLDao(Connection connection, IdentityMap identityMap) {
         this.connection = connection;
+        this.identityMap = identityMap;
     }
 
     @Override
@@ -29,7 +33,7 @@ public class PublisherSQLDao implements IPublisherDao {
              ResultSet resultSet = statement.executeQuery(sql)) {
 
             while (resultSet.next()) {
-                items.add(PublisherSQLMapper.map(resultSet));
+                items.add(mapPublisher(resultSet));
             }
 
         } catch (SQLException e) {
@@ -42,6 +46,11 @@ public class PublisherSQLDao implements IPublisherDao {
     @Override
     public PublisherDataModel getPublisherById(int id) {
 
+        PublisherDataModel cached = identityMap.get(PublisherDataModel.class, id);
+        if (cached != null) {
+            return cached;
+        }
+
         String sql = "SELECT * FROM publisher WHERE id = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -50,7 +59,7 @@ public class PublisherSQLDao implements IPublisherDao {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    return PublisherSQLMapper.map(resultSet);
+                    return mapPublisher(resultSet);
                 }
                 return null;
             }
@@ -58,5 +67,17 @@ public class PublisherSQLDao implements IPublisherDao {
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to load publisher.", e);
         }
+    }
+    private PublisherDataModel mapPublisher(ResultSet resultSet) throws SQLException {
+
+        int id = resultSet.getInt("id");
+        PublisherDataModel item = identityMap.get(PublisherDataModel.class, id);
+
+        if (item == null) {
+            item = PublisherSQLMapper.map(resultSet);
+            identityMap.put(PublisherDataModel.class, id, item);
+        }
+
+        return item;
     }
 }

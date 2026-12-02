@@ -3,7 +3,10 @@ package cz.vis.dao;
 import cz.vis.dao.mapper.GamePlatformSQLMapper;
 import cz.vis.dao.mapper.PlatformSQLMapper;
 import cz.vis.dao.model.GamePlatformDataModel;
+import cz.vis.dao.model.GameDataModel;
 import cz.vis.dao.model.PlatformDataModel;
+
+import cz.vis.identitymap.IdentityMap;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,9 +18,11 @@ import java.util.List;
 public class GamePlatformSQLDao implements IGamePlatformDao {
 
     private final Connection connection;
+    private final IdentityMap identityMap;
 
-    public GamePlatformSQLDao(Connection connection) {
+    public GamePlatformSQLDao(Connection connection, IdentityMap identityMap) {
         this.connection = connection;
+        this.identityMap = identityMap;
     }
 
     @Override
@@ -39,7 +44,12 @@ public class GamePlatformSQLDao implements IGamePlatformDao {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    PlatformDataModel platform = PlatformSQLMapper.map(resultSet);
+                    int id = resultSet.getInt("id");
+                    PlatformDataModel platform = identityMap.get(PlatformDataModel.class, id);
+                    if (platform == null) {
+                        platform = PlatformSQLMapper.map(resultSet);
+                        identityMap.put(PlatformDataModel.class, id, platform);
+                    }
                     platforms.add(GamePlatformSQLMapper.map(resultSet, platform));
                 }
             }
@@ -66,6 +76,7 @@ public class GamePlatformSQLDao implements IGamePlatformDao {
             statement.setObject(3, gamePlatform.getReleaseDate());
             statement.setBoolean(4, gamePlatform.isCrossplaySupported());
             statement.executeUpdate();
+            refreshCachedGame(gameId);
 
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to create game platform.", e);
@@ -80,8 +91,15 @@ public class GamePlatformSQLDao implements IGamePlatformDao {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, gameId);
             statement.executeUpdate();
+            refreshCachedGame(gameId);
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to delete game platforms.", e);
+        }
+    }
+    private void refreshCachedGame(int gameId) {
+        GameDataModel game = identityMap.get(GameDataModel.class, gameId);
+        if (game != null) {
+            game.setPlatforms(getPlatformsByGameId(gameId));
         }
     }
 }

@@ -3,7 +3,8 @@ package cz.vis.database;
 import cz.vis.dao.*;
 import cz.vis.dao.model.*;
 
-import java.sql.Connection;
+import cz.vis.unitofwork.IUnitOfWork;
+import cz.vis.unitofwork.SQLUnitOfWorkFactory;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -14,12 +15,12 @@ public class DaoTest {
         DatabaseInitializer.initialize();
         DatabaseInitializer.insertTestData();
 
-        try (Connection connection = Database.connect()) {
+        try (IUnitOfWork unitOfWork = new SQLUnitOfWorkFactory().createUnitOfWork()) {
 
-            IGameDao gameDao = new GameSQLDao(connection);
-            IReviewDao reviewDao = new ReviewSQLDao(connection);
-            IUserDao userDao = new UserSQLDao(connection);
-            IFavoriteDao favoriteDao = new FavoriteSQLDao(connection);
+            IGameDao gameDao = unitOfWork.createGameDao();
+            IReviewDao reviewDao = unitOfWork.createReviewDao();
+            IUserDao userDao = unitOfWork.createUserDao();
+            IFavoriteDao favoriteDao = unitOfWork.createFavoriteDao();
 
             List<GameDataModel> games = gameDao.getAllGames();
 
@@ -40,10 +41,10 @@ public class DaoTest {
             }
 
             System.out.println("Games: " + games.size());
-            System.out.println("Developers: " + new DeveloperSQLDao(connection).getAllDevelopers().size());
-            System.out.println("Publishers: " + new PublisherSQLDao(connection).getAllPublishers().size());
-            System.out.println("Genres: " + new GenreSQLDao(connection).getAllGenres().size());
-            System.out.println("Platforms: " + new PlatformSQLDao(connection).getAllPlatforms().size());
+            System.out.println("Developers: " + unitOfWork.createDeveloperDao().getAllDevelopers().size());
+            System.out.println("Publishers: " + unitOfWork.createPublisherDao().getAllPublishers().size());
+            System.out.println("Genres: " + unitOfWork.createGenreDao().getAllGenres().size());
+            System.out.println("Platforms: " + unitOfWork.createPlatformDao().getAllPlatforms().size());
 
             UserDataModel user = userDao.getUserByUsername("user1");
             if (user == null || games.isEmpty()) {
@@ -52,7 +53,6 @@ public class DaoTest {
             System.out.println("Favorites of user1: " + favoriteDao.getFavoritesByUserId(user.getId()).size());
 
             // Test writes in one transaction without keeping the test records.
-            connection.setAutoCommit(false);
             int testId;
 
             try {
@@ -97,7 +97,7 @@ public class DaoTest {
                 System.out.println("DAO write tests passed.");
 
             } finally {
-                connection.rollback();
+                unitOfWork.rollback();
             }
 
             check(gameDao.getGameById(testId) == null, "Rollback failed.");

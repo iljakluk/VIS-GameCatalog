@@ -4,6 +4,8 @@ import cz.vis.dao.mapper.FavoriteSQLMapper;
 import cz.vis.dao.model.FavoriteDataModel;
 import cz.vis.dao.model.GameDataModel;
 
+import cz.vis.identitymap.IdentityMap;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,9 +18,9 @@ public class FavoriteSQLDao implements IFavoriteDao {
     private final Connection connection;
     private final IGameDao gameDao;
 
-    public FavoriteSQLDao(Connection connection) {
+    public FavoriteSQLDao(Connection connection, IdentityMap identityMap) {
         this.connection = connection;
-        gameDao = new GameSQLDao(connection);
+        gameDao = new GameSQLDao(connection, identityMap);
     }
 
     @Override
