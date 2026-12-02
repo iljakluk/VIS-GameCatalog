@@ -4,6 +4,7 @@ import cz.vis.dao.IGameDao;
 import cz.vis.dao.model.GameDataModel;
 import cz.vis.domain.model.Game;
 import cz.vis.service.mapper.GameMapper;
+import cz.vis.domain.security.CurrentUser;
 import cz.vis.unitofwork.IUnitOfWork;
 import cz.vis.unitofwork.IUnitOfWorkFactory;
 
@@ -13,13 +14,17 @@ import java.util.List;
 public class GameService implements IGameService {
 
     private final IUnitOfWorkFactory unitOfWorkFactory;
+    private final CurrentUser currentUser;
 
-    public GameService(IUnitOfWorkFactory unitOfWorkFactory) {
+    public GameService(IUnitOfWorkFactory unitOfWorkFactory, CurrentUser currentUser) {
         this.unitOfWorkFactory = unitOfWorkFactory;
+        this.currentUser = currentUser;
     }
 
     @Override
     public List<Game> getAllGames() {
+
+        currentUser.requireLoggedInUser();
 
         try (IUnitOfWork unitOfWork = unitOfWorkFactory.createUnitOfWork()) {
 
@@ -38,6 +43,8 @@ public class GameService implements IGameService {
 
     @Override
     public Game getGameById(int id) {
+
+        currentUser.requireLoggedInUser();
 
         try (IUnitOfWork unitOfWork = unitOfWorkFactory.createUnitOfWork()) {
 

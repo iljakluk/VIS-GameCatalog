@@ -14,7 +14,7 @@ public class UserSQLMapper {
         return new UserDataModel(
                 resultSet.getInt("id"),
                 resultSet.getString("username"),
-                resultSet.getString("password_hash"),
+                resultSet.getString("password"),
                 resultSet.getString("role"),
                 resultSet.getString("email"),
                 resultSet.getString("display_name"),

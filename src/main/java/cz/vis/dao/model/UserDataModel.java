@@ -11,7 +11,7 @@ public class UserDataModel {
     int id;
     String username;
     @ToString.Exclude
-    String passwordHash;
+    String password;
     String role;
     String email;
     String displayName;

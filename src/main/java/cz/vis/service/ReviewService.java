@@ -4,6 +4,7 @@ import cz.vis.dao.IReviewDao;
 import cz.vis.dao.model.ReviewDataModel;
 import cz.vis.domain.model.Review;
 import cz.vis.service.mapper.ReviewMapper;
+import cz.vis.domain.security.CurrentUser;
 import cz.vis.unitofwork.IUnitOfWork;
 import cz.vis.unitofwork.IUnitOfWorkFactory;
 
@@ -13,13 +14,17 @@ import java.util.List;
 public class ReviewService implements IReviewService {
 
     private final IUnitOfWorkFactory unitOfWorkFactory;
+    private final CurrentUser currentUser;
 
-    public ReviewService(IUnitOfWorkFactory unitOfWorkFactory) {
+    public ReviewService(IUnitOfWorkFactory unitOfWorkFactory, CurrentUser currentUser) {
         this.unitOfWorkFactory = unitOfWorkFactory;
+        this.currentUser = currentUser;
     }
 
     @Override
     public List<Review> getReviewsByGameId(int gameId) {
+
+        currentUser.requireLoggedInUser();
 
         try (IUnitOfWork unitOfWork = unitOfWorkFactory.createUnitOfWork()) {
 

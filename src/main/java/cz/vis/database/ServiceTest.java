@@ -1,6 +1,7 @@
 package cz.vis.database;
 
 import cz.vis.domain.model.*;
+import cz.vis.domain.security.CurrentUser;
 import cz.vis.dao.model.GameDataModel;
 import cz.vis.service.*;
 import cz.vis.service.mapper.GameMapper;
@@ -18,9 +19,15 @@ public class ServiceTest {
         DatabaseInitializer.insertTestData();
 
         IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
-        IGameService gameService = new GameService(factory);
-        IReviewService reviewService = new ReviewService(factory);
-        ICatalogService catalogService = new CatalogService(factory);
+        CurrentUser currentUser = new CurrentUser();
+        IAuthService authService = new AuthService(factory, currentUser);
+        if (!authService.login("user1", "user123")) {
+            throw new IllegalStateException("Test user login failed.");
+        }
+
+        IGameService gameService = new GameService(factory, currentUser);
+        IReviewService reviewService = new ReviewService(factory, currentUser);
+        ICatalogService catalogService = new CatalogService(factory, currentUser);
 
         List<Game> games = gameService.getAllGames();
         check(games.size() >= 3, "Games loaded");
@@ -55,6 +62,7 @@ public class ServiceTest {
                 && game.getGenres().size() == mapped.getGenres().size()
                 && game.getPlatforms().size() == mapped.getPlatforms().size(), "Game mapper round trip");
 
+        authService.logout();
         System.out.println("All Service Layer tests passed.");
     }
 

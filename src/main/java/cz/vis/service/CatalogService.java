@@ -16,6 +16,7 @@ import cz.vis.service.mapper.DeveloperMapper;
 import cz.vis.service.mapper.GenreMapper;
 import cz.vis.service.mapper.PlatformMapper;
 import cz.vis.service.mapper.PublisherMapper;
+import cz.vis.domain.security.CurrentUser;
 import cz.vis.unitofwork.IUnitOfWork;
 import cz.vis.unitofwork.IUnitOfWorkFactory;
 
@@ -25,13 +26,17 @@ import java.util.List;
 public class CatalogService implements ICatalogService {
 
     private final IUnitOfWorkFactory unitOfWorkFactory;
+    private final CurrentUser currentUser;
 
-    public CatalogService(IUnitOfWorkFactory unitOfWorkFactory) {
+    public CatalogService(IUnitOfWorkFactory unitOfWorkFactory, CurrentUser currentUser) {
         this.unitOfWorkFactory = unitOfWorkFactory;
+        this.currentUser = currentUser;
     }
 
     @Override
     public List<Developer> getAllDevelopers() {
+
+        currentUser.requireLoggedInUser();
 
         try (IUnitOfWork unitOfWork = unitOfWorkFactory.createUnitOfWork()) {
 
@@ -51,6 +56,8 @@ public class CatalogService implements ICatalogService {
     @Override
     public List<Publisher> getAllPublishers() {
 
+        currentUser.requireLoggedInUser();
+
         try (IUnitOfWork unitOfWork = unitOfWorkFactory.createUnitOfWork()) {
 
             IPublisherDao dao = unitOfWork.createPublisherDao();
@@ -69,6 +76,8 @@ public class CatalogService implements ICatalogService {
     @Override
     public List<Genre> getAllGenres() {
 
+        currentUser.requireLoggedInUser();
+
         try (IUnitOfWork unitOfWork = unitOfWorkFactory.createUnitOfWork()) {
 
             IGenreDao dao = unitOfWork.createGenreDao();
@@ -86,6 +95,8 @@ public class CatalogService implements ICatalogService {
 
     @Override
     public List<Platform> getAllPlatforms() {
+
+        currentUser.requireLoggedInUser();
 
         try (IUnitOfWork unitOfWork = unitOfWorkFactory.createUnitOfWork()) {
 
