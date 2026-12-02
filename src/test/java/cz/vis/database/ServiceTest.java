@@ -15,8 +15,7 @@ public class ServiceTest {
 
     static void main() throws SQLException {
 
-        DatabaseInitializer.initialize();
-        DatabaseInitializer.insertTestData();
+        TestDatabase.initialize();
 
         IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
         CurrentUser currentUser = new CurrentUser();

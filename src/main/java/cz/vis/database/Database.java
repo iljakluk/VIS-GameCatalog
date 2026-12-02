@@ -14,7 +14,7 @@ public class Database {
     public static Connection connect() throws SQLException {
 
         return DriverManager.getConnection(
-                Config.get("db.url"),
+                System.getProperty("vis.db.url", Config.get("db.url")),
                 Config.get("db.user"),
                 Config.get("db.password")
         );

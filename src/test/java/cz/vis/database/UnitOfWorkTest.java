@@ -7,13 +7,13 @@ import cz.vis.unitofwork.IUnitOfWorkFactory;
 import cz.vis.unitofwork.SQLUnitOfWorkFactory;
 
 import java.sql.SQLException;
+import java.util.Objects;
 
 public class UnitOfWorkTest {
 
     static void main() throws SQLException {
 
-        DatabaseInitializer.initialize();
-        DatabaseInitializer.insertTestData();
+        TestDatabase.initialize();
 
         IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
         GameDataModel firstGame;
@@ -41,8 +41,8 @@ public class UnitOfWorkTest {
                     .getPublisherById(firstGame.getPublisher().getId()), "Shared publisher identity");
 
             IUserDao userDao = unitOfWork.createUserDao();
-            UserDataModel user = userDao.getUserByUsername("user1");
-            check(user != null && user == userDao.getUserById(user.getId()), "Shared user identity");
+            UserDataModel user = Objects.requireNonNull(userDao.getUserByUsername("user1"), "Test user not found.");
+            check(user == userDao.getUserById(user.getId()), "Shared user identity");
 
             IReviewDao reviewDao = unitOfWork.createReviewDao();
             ReviewDataModel review = reviewDao.getReviewByUserAndGame(user.getId(), gameId);
@@ -65,7 +65,7 @@ public class UnitOfWorkTest {
             check(game == unitOfWork.createGameDao().getGameById(rolledBackId), "Shared uncommitted game");
 
             IUserDao userDao = unitOfWork.createUserDao();
-            UserDataModel user = userDao.getUserByUsername("user1");
+            UserDataModel user = Objects.requireNonNull(userDao.getUserByUsername("user1"), "Test user not found.");
             IReviewDao reviewDao = unitOfWork.createReviewDao();
             ReviewDataModel review = new ReviewDataModel();
             review.setGameId(rolledBackId);
@@ -92,8 +92,8 @@ public class UnitOfWorkTest {
             }
             try (IUnitOfWork unitOfWork = factory.createUnitOfWork()) {
                 IGameDao gameDao = unitOfWork.createGameDao();
-                GameDataModel game = gameDao.getGameById(committedId);
-                check(game != null, "Commit persisted game");
+                GameDataModel game = Objects.requireNonNull(gameDao.getGameById(committedId), "Committed game not found.");
+                check(game.getId() == committedId, "Commit persisted game");
                 check(game.getGenres().size() == firstGame.getGenres().size(), "Commit persisted genres");
                 check(game.getPlatforms().size() == firstGame.getPlatforms().size(), "Commit persisted platforms");
                 gameDao.deleteGame(committedId);

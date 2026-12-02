@@ -27,12 +27,6 @@ public class IdentityMap {
         objects.putIfAbsent(key, object);
     }
 
-    public boolean contains(Class<?> type, int id) {
-
-        IdentityKey key = new IdentityKey(type, id);
-
-        return objects.containsKey(key);
-    }
     public void remove(Class<?> type, int id) {
         objects.remove(new IdentityKey(type, id));
     }

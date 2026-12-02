@@ -27,6 +27,8 @@ public class ReviewForm extends JDialog {
         setContentPane(content);
         JPanel fields = new JPanel(new GridLayout(4, 2, 8, 8));
         fields.add(new JLabel("Rating (1-10):"));
+        JSpinner.DefaultEditor editor = (JSpinner.DefaultEditor) ratingField.getEditor();
+        editor.getTextField().setHorizontalAlignment(SwingConstants.LEFT);
         fields.add(ratingField);
         fields.add(new JLabel("Title (optional):"));
         fields.add(titleField);

@@ -10,14 +10,14 @@ import cz.vis.unitofwork.SQLUnitOfWorkFactory;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 public class AdditionalUseCaseTest {
 
     static void main() throws SQLException {
 
-        DatabaseInitializer.initialize();
-        DatabaseInitializer.insertTestData();
+        TestDatabase.initialize();
 
         IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
         CurrentUser currentUser = new CurrentUser();
@@ -83,7 +83,7 @@ public class AdditionalUseCaseTest {
 
     private static void testUpdate(IAuthService auth, IGameService games, IReviewService reviews, ICatalogService catalog, int id) {
 
-        Game game = games.getGameById(id);
+        Game game = Objects.requireNonNull(games.getGameById(id), "Game not found.");
         expectFailure(SecurityException.class, () -> games.updateGame(game), "User cannot update game");
         Review review = new Review();
         review.setGameId(id);
@@ -100,7 +100,7 @@ public class AdditionalUseCaseTest {
         game.setPlatforms(platforms);
         games.updateGame(game);
 
-        Game saved = games.getGameById(id);
+        Game saved = Objects.requireNonNull(games.getGameById(id), "Game not found.");
         check(updatedTitle.equals(saved.getTitle()) && "Updated description".equals(saved.getDescription()), "Game update committed");
         check(saved.getGenres().size() == 2 && saved.getGenres().stream().allMatch(g -> genres.stream().anyMatch(expected -> expected.getId() == g.getId())), "Updated genres committed");
         check(saved.getPlatforms().size() == 1 && saved.getPlatforms().getFirst().getPlatform().getId() == platforms.getFirst().getPlatform().getId() && saved.getPlatforms().getFirst().isCrossplaySupported() && saved.getPlatforms().getFirst().getReleaseDate().equals(platforms.getFirst().getReleaseDate()), "Updated platform committed");
@@ -109,7 +109,7 @@ public class AdditionalUseCaseTest {
         game.setTitle(updatedTitle + " invalid");
         game.setGenres(List.of(genres.getFirst(), new Genre(Integer.MAX_VALUE, "Invalid genre", null)));
         expectFailure(IllegalStateException.class, () -> games.updateGame(game), "Invalid update relation rejected");
-        Game restored = games.getGameById(id);
+        Game restored = Objects.requireNonNull(games.getGameById(id), "Game not found.");
         check(updatedTitle.equals(restored.getTitle()) && restored.getGenres().size() == 2 && restored.getPlatforms().size() == 1, "Game update rolled back");
         check(restored.getGenres().stream().allMatch(g -> genres.stream().anyMatch(expected -> expected.getId() == g.getId())), "Original genres preserved after rollback");
 

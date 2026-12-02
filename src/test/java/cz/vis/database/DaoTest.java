@@ -7,13 +7,13 @@ import cz.vis.unitofwork.IUnitOfWork;
 import cz.vis.unitofwork.SQLUnitOfWorkFactory;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Objects;
 
 public class DaoTest {
 
     static void main() throws SQLException {
 
-        DatabaseInitializer.initialize();
-        DatabaseInitializer.insertTestData();
+        TestDatabase.initialize();
 
         try (IUnitOfWork unitOfWork = new SQLUnitOfWorkFactory().createUnitOfWork()) {
 
@@ -67,14 +67,14 @@ public class DaoTest {
                 testGame.setPlatforms(example.getPlatforms());
 
                 testId = gameDao.createGame(testGame);
-                GameDataModel loaded = gameDao.getGameById(testId);
+                GameDataModel loaded = Objects.requireNonNull(gameDao.getGameById(testId), "Game creation failed.");
 
-                check(loaded != null && loaded.getGenres().size() == testGame.getGenres().size()
+                check(loaded.getGenres().size() == testGame.getGenres().size()
                         && loaded.getPlatforms().size() == testGame.getPlatforms().size(), "Game creation failed.");
 
                 loaded.setTitle("DAO test updated");
                 gameDao.updateGame(loaded);
-                check("DAO test updated".equals(gameDao.getGameById(testId).getTitle()), "Game update failed.");
+                check("DAO test updated".equals(Objects.requireNonNull(gameDao.getGameById(testId), "Game not found.").getTitle()), "Game update failed.");
 
                 ReviewDataModel review = new ReviewDataModel();
                 review.setUser(user);
@@ -83,7 +83,7 @@ public class DaoTest {
                 reviewDao.createReview(review);
                 review.setRating(9);
                 reviewDao.updateReview(review);
-                check(reviewDao.getReviewByUserAndGame(user.getId(), testId).getRating() == 9, "Review update failed.");
+                check(Objects.requireNonNull(reviewDao.getReviewByUserAndGame(user.getId(), testId), "Review not found.").getRating() == 9, "Review update failed.");
 
                 FavoriteDataModel favorite = new FavoriteDataModel();
                 favorite.setUserId(user.getId());
