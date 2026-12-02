@@ -1,0 +1,151 @@
+package cz.vis.dao;
+
+import cz.vis.dao.mapper.ReviewSQLMapper;
+import cz.vis.dao.model.ReviewDataModel;
+import cz.vis.dao.model.UserDataModel;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ReviewSQLDao implements IReviewDao {
+
+    private final Connection connection;
+    private final IUserDao userDao;
+
+    public ReviewSQLDao(Connection connection) {
+        this.connection = connection;
+        userDao = new UserSQLDao(connection);
+    }
+
+    @Override
+    public List<ReviewDataModel> getReviewsByGameId(int gameId) {
+
+        List<ReviewDataModel> reviews = new ArrayList<>();
+        String sql = "SELECT * FROM review WHERE game_id = ? ORDER BY created_at DESC, id DESC";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, gameId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    reviews.add(mapReview(resultSet));
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to load reviews.", e);
+        }
+
+        return reviews;
+    }
+
+    @Override
+    public ReviewDataModel getReviewByUserAndGame(int userId, int gameId) {
+
+        String sql = "SELECT * FROM review WHERE user_id = ? AND game_id = ?";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, userId);
+            statement.setInt(2, gameId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return mapReview(resultSet);
+                }
+                return null;
+            }
+
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to load review.", e);
+        }
+    }
+
+    private ReviewDataModel mapReview(ResultSet resultSet) throws SQLException {
+        UserDataModel user = userDao.getUserById(resultSet.getInt("user_id"));
+        return ReviewSQLMapper.map(resultSet, user);
+    }
+
+    @Override
+    public int createReview(ReviewDataModel review) {
+
+        String sql = """
+                INSERT INTO review (rating, review_text, title, hours_played, contains_spoilers, user_id, game_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            setReviewValues(statement, review);
+            statement.setInt(6, review.getUser().getId());
+            statement.setInt(7, review.getGameId());
+            statement.executeUpdate();
+
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    int id = keys.getInt(1);
+                    review.setId(id);
+                    return id;
+                }
+            }
+
+            throw new IllegalStateException("Review ID was not generated.");
+
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to create review.", e);
+        }
+    }
+
+    @Override
+    public void updateReview(ReviewDataModel review) {
+
+        String sql = """
+                UPDATE review
+                SET rating = ?, review_text = ?, title = ?, hours_played = ?,
+                    contains_spoilers = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            setReviewValues(statement, review);
+            statement.setInt(6, review.getId());
+
+            if (statement.executeUpdate() == 0) {
+                throw new IllegalStateException("Review not found.");
+            }
+
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to update review.", e);
+        }
+    }
+
+    private void setReviewValues(PreparedStatement statement, ReviewDataModel review) throws SQLException {
+
+        statement.setInt(1, review.getRating());
+        statement.setString(2, review.getReviewText());
+        statement.setString(3, review.getTitle());
+        statement.setObject(4, review.getHoursPlayed(), Types.INTEGER);
+        statement.setBoolean(5, review.isContainsSpoilers());
+    }
+
+    @Override
+    public void deleteReview(int id) {
+
+        String sql = "DELETE FROM review WHERE id = ?";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, id);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to delete review.", e);
+        }
+    }
+}
