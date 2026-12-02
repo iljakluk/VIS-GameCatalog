@@ -84,7 +84,7 @@ public class ReviewSQLDao implements IReviewDao {
     }
 
     @Override
-    public int createReview(ReviewDataModel review) {
+    public void createReview(ReviewDataModel review) {
 
         String sql = """
                 INSERT INTO review (rating, review_text, title, hours_played, contains_spoilers, user_id, game_id)
@@ -103,7 +103,7 @@ public class ReviewSQLDao implements IReviewDao {
                     int id = keys.getInt(1);
                     review.setId(id);
                     refreshReview(review);
-                    return id;
+                    return;
                 }
             }
 
@@ -189,6 +189,28 @@ public class ReviewSQLDao implements IReviewDao {
             identityMap.remove(ReviewDataModel.class, id);
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to delete review.", e);
+        }
+    }
+
+    @Override
+    public Double getAverageRating(int gameId) {
+
+        String sql = "SELECT AVG(CAST(rating AS DOUBLE PRECISION)) FROM review WHERE game_id = ?";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, gameId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    double average = resultSet.getDouble(1);
+                    return resultSet.wasNull() ? null : average;
+                }
+                return null;
+            }
+
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to load average rating.", e);
         }
     }
 }

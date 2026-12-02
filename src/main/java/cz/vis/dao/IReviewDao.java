@@ -9,9 +9,11 @@ public interface IReviewDao {
 
     ReviewDataModel getReviewByUserAndGame(int userId, int gameId);
 
-    int createReview(ReviewDataModel review);
+    void createReview(ReviewDataModel review);
 
     void updateReview(ReviewDataModel review);
 
     void deleteReview(int id);
+
+    Double getAverageRating(int gameId);
 }
