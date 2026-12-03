@@ -17,7 +17,10 @@ public class ServiceTest {
 
         TestDatabase.initialize();
 
-        IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
+        run(new SQLUnitOfWorkFactory());
+    }
+
+    static void run(IUnitOfWorkFactory factory) {
         CurrentUser currentUser = new CurrentUser();
         IAuthService authService = new AuthService(factory, currentUser);
         if (!authService.login("user1", "user123")) {

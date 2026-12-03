@@ -4,6 +4,7 @@ import cz.vis.dao.*;
 import cz.vis.dao.model.*;
 
 import cz.vis.unitofwork.IUnitOfWork;
+import cz.vis.unitofwork.IUnitOfWorkFactory;
 import cz.vis.unitofwork.SQLUnitOfWorkFactory;
 import java.sql.SQLException;
 import java.util.List;
@@ -15,7 +16,11 @@ public class DaoTest {
 
         TestDatabase.initialize();
 
-        try (IUnitOfWork unitOfWork = new SQLUnitOfWorkFactory().createUnitOfWork()) {
+        run(new SQLUnitOfWorkFactory());
+    }
+
+    static void run(IUnitOfWorkFactory factory) {
+        try (IUnitOfWork unitOfWork = factory.createUnitOfWork()) {
 
             IGameDao gameDao = unitOfWork.createGameDao();
             IReviewDao reviewDao = unitOfWork.createReviewDao();

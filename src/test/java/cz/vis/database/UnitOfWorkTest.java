@@ -15,7 +15,10 @@ public class UnitOfWorkTest {
 
         TestDatabase.initialize();
 
-        IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
+        run(new SQLUnitOfWorkFactory());
+    }
+
+    static void run(IUnitOfWorkFactory factory) {
         GameDataModel firstGame;
         int gameId;
 

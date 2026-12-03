@@ -1,12 +1,14 @@
 package cz.vis;
 
 import cz.vis.database.DatabaseInitializer;
+import cz.vis.configuration.Config;
 import cz.vis.domain.security.CurrentUser;
 import cz.vis.service.*;
 import cz.vis.ui.LoginForm;
 import cz.vis.ui.MainForm;
 import cz.vis.unitofwork.IUnitOfWorkFactory;
 import cz.vis.unitofwork.SQLUnitOfWorkFactory;
+import cz.vis.unitofwork.XMLUnitOfWorkFactory;
 
 import javax.swing.*;
 import java.sql.SQLException;
@@ -14,10 +16,18 @@ import java.sql.SQLException;
 public class Main {
 
     static void main() throws SQLException {
-        DatabaseInitializer.initialize();
-        DatabaseInitializer.insertTestData();
+        String dataSource = Config.get("data.source");
+        IUnitOfWorkFactory factory;
 
-        IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
+        if (dataSource.equalsIgnoreCase("sql")) {
+            DatabaseInitializer.initialize();
+            DatabaseInitializer.insertTestData();
+            factory = new SQLUnitOfWorkFactory();
+        } else if (dataSource.equalsIgnoreCase("xml")) {
+            factory = new XMLUnitOfWorkFactory();
+        } else {
+            throw new IllegalArgumentException("Unknown data source: " + dataSource);
+        }
         CurrentUser currentUser = new CurrentUser();
 
         IAuthService authService = new AuthService(factory, currentUser);

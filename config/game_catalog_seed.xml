@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gameCatalog nextGameId="4" nextReviewId="4">
+  <user id="1" username="admin" password="admin123" role="ADMIN" email="admin@example.invalid" displayName="Administrator" bio="Catalog administrator." createdAt="2026-01-01T00:00:00" active="true" />
+  <user id="2" username="user1" password="user123" role="USER" email="user1@example.invalid" displayName="Alex" bio="RPG and adventure fan." createdAt="2026-01-01T00:00:00" active="true" />
+  <user id="3" username="user2" password="user123" role="USER" email="user2@example.invalid" displayName="Sam" bio="Strategy and action fan." createdAt="2026-01-01T00:00:00" active="true" />
+  <developer id="1" name="Northwind Studio" description="Adventure game studio." country="Czechia" foundedYear="2010" active="true" />
+  <developer id="2" name="Pixel Forge" description="Strategy game studio." country="Poland" foundedYear="2014" active="true" />
+  <publisher id="1" name="Aurora Publishing" description="Independent game publisher." country="Czechia" foundedYear="2008" active="true" />
+  <publisher id="2" name="Blue Horizon" description="International game publisher." country="Germany" foundedYear="2012" active="true" />
+  <genre id="1" name="RPG" description="Role-playing games." />
+  <genre id="2" name="Adventure" description="Exploration and story." />
+  <genre id="3" name="Strategy" description="Planning and tactical decisions." />
+  <genre id="4" name="Action" description="Combat and fast-paced gameplay." />
+  <platform id="1" name="PC" platformType="PC" description="Personal computer." />
+  <platform id="2" name="PlayStation 5" manufacturer="Sony" platformType="CONSOLE" description="Home console." />
+  <platform id="3" name="Xbox Series X" manufacturer="Microsoft" platformType="CONSOLE" description="Home console." />
+  <game id="1" title="Kingdom of Ashes" description="Explore a lost medieval kingdom." releaseDate="2022-05-12" developerId="1" publisherId="1" ageRating="16" gameMode="SINGLEPLAYER" createdAt="2026-01-01T00:00:00" updatedAt="2026-01-01T00:00:00" />
+  <gameGenre gameId="1" genreId="1" />
+  <gameGenre gameId="1" genreId="2" />
+  <gamePlatform gameId="1" platformId="1" releaseDate="2022-05-12" crossplaySupported="false" />
+  <gamePlatform gameId="1" platformId="2" releaseDate="2022-05-12" crossplaySupported="false" />
+  <game id="2" title="Starbound Tactics" description="Lead a fleet through a distant galaxy." releaseDate="2023-09-20" developerId="2" publisherId="2" ageRating="12" gameMode="BOTH" createdAt="2026-01-01T00:00:00" updatedAt="2026-01-01T00:00:00" />
+  <gameGenre gameId="2" genreId="3" />
+  <gamePlatform gameId="2" platformId="1" releaseDate="2023-09-20" crossplaySupported="false" />
+  <game id="3" title="Neon Frontier" description="Explore a futuristic city with friends." releaseDate="2024-03-15" developerId="1" publisherId="1" ageRating="16" gameMode="BOTH" createdAt="2026-01-01T00:00:00" updatedAt="2026-01-01T00:00:00" />
+  <gameGenre gameId="3" genreId="4" />
+  <gameGenre gameId="3" genreId="2" />
+  <gamePlatform gameId="3" platformId="1" releaseDate="2024-03-15" crossplaySupported="true" />
+  <gamePlatform gameId="3" platformId="2" releaseDate="2024-03-15" crossplaySupported="true" />
+  <gamePlatform gameId="3" platformId="3" releaseDate="2024-03-15" crossplaySupported="true" />
+  <review id="1" userId="2" gameId="1" rating="9" title="Great story" reviewText="I enjoyed exploring the world." hoursPlayed="42" createdAt="2026-01-01T00:00:00" updatedAt="2026-01-01T00:00:00" containsSpoilers="false" />
+  <review id="2" userId="3" gameId="1" rating="7" title="Good adventure" reviewText="Interesting quests." hoursPlayed="18" createdAt="2026-01-01T00:00:00" updatedAt="2026-01-01T00:00:00" containsSpoilers="false" />
+  <review id="3" userId="3" gameId="2" rating="8" title="Great strategy" reviewText="The battles are fun." hoursPlayed="25" createdAt="2026-01-01T00:00:00" updatedAt="2026-01-01T00:00:00" containsSpoilers="false" />
+  <favorite userId="2" gameId="1" addedAt="2026-01-01T00:00:00" personalNote="Play again." />
+  <favorite userId="3" gameId="2" addedAt="2026-01-01T00:00:00" personalNote="Try multiplayer." />
+</gameCatalog>

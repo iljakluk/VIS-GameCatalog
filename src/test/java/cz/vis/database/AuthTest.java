@@ -14,7 +14,10 @@ public class AuthTest {
 
         TestDatabase.initialize();
 
-        IUnitOfWorkFactory factory = new SQLUnitOfWorkFactory();
+        run(new SQLUnitOfWorkFactory());
+    }
+
+    static void run(IUnitOfWorkFactory factory) {
         CurrentUser currentUser = new CurrentUser();
         IAuthService authService = new AuthService(factory, currentUser);
         IGameService gameService = new GameService(factory, currentUser);

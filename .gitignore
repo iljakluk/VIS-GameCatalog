@@ -50,3 +50,7 @@ application-local.properties
 
 ### Windows ###
 Thumbs.db
+
+### XML Database ###
+/data/game_catalog.xml
+/data/game-catalog-*.tmp
